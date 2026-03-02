@@ -9,10 +9,10 @@ The application follows a **4-layer architecture** that promotes separation of c
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     Adapter Layer                           │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
-│  │   REST   │  │ Database │  │  OAuth   │  │  Email   │   │
-│  │  Adapter │  │  Adapter │  │  Adapter │  │  Adapter │   │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+│   ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│   │   REST   │  │ Database │  │  OAuth   │  │  Email   │    │
+│   │  Adapter │  │  Adapter │  │  Adapter │  │  Adapter │    │
+│   └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
 └─────────────────────────────────────────────────────────────┘
                               ▲
                               │
