@@ -18,17 +18,17 @@ The application follows a **4-layer architecture** that promotes separation of c
                               │
 ┌─────────────────────────────────────────────────────────────┐
 │                   Application Layer                         │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
-│  │ Handlers │  │ Services │  │  Models  │  │  Router  │   │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+│   ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│   │ Handlers │  │ Services │  │  Models  │  │  Router  │    │
+│   └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
 └─────────────────────────────────────────────────────────────┘
                               ▲
                               │
 ┌─────────────────────────────────────────────────────────────┐
 │                      Domain Layer                           │
-│  ┌──────────┐  ┌──────────┐                                │
-│  │ Entities │  │  Errors  │                                │
-│  └──────────┘  └──────────┘                                │
+│   ┌──────────┐  ┌──────────┐                                │
+│   │ Entities │  │  Errors  │                                │
+│   └──────────┘  └──────────┘                                │
 └─────────────────────────────────────────────────────────────┘
                               ▲
                               │
@@ -134,40 +134,40 @@ Here's how a typical request flows through the layers:
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 2. Middleware Chain (Recover → CORS → Helmet → Limiter)    │
+│ 2. Middleware Chain (Recover → CORS → Helmet → Limiter)     │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 3. Router matches route to Handler                         │
-│    Example: POST /auth/login → AuthHandler.Login           │
+│ 3. Router matches route to Handler                          │
+│    Example: POST /auth/login → AuthHandler.Login            │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 4. Handler validates request & calls Service               │
+│ 4. Handler validates request & calls Service                │
 │    - Validate request body                                  │
-│    - Call authService.Login(email, password)               │
+│    - Call authService.Login(email, password)                │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 5. Service executes business logic                         │
-│    - Fetch user from repository                            │
-│    - Verify password hash                                  │
-│    - Generate JWT tokens                                   │
+│ 5. Service executes business logic                          │
+│    - Fetch user from repository                             │
+│    - Verify password hash                                   │
+│    - Generate JWT tokens                                    │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 6. Repository/Adapter queries database                     │
-│    - db.Where("email = ?", email).First(&user)             │
+│ 6. Repository/Adapter queries database                      │
+│    - db.Where("email = ?", email).First(&user)              │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 7. Response flows back up through layers                   │
-│    Database → Service → Handler → HTTP Response            │
+│ 7. Response flows back up through layers                    │
+│    Database → Service → Handler → HTTP Response             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
