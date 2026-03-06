@@ -5,17 +5,16 @@ Welcome to the official documentation for the **Go Fiber Template** - a producti
 ## 🚀 Quick Links
 
 ### New to the template?
-Start here: **[Quick Start Guide](users/Quick-Start)**
+Start here: **[Quick Start Guide](Quick-Start)**
 
 ### Using this template for your project?
-- [Configuration Guide](users/Configuration-Guide) - Set up your environment
-- [How-to Guides](users/how-to/Adding-New-Features) - Add features step-by-step
-- [Troubleshooting](users/Troubleshooting) - Solve common issues
+- [Configuration Guide](Configuration-Guide) - Set up your environment
+- [How-to Guides](How-To-Adding-New-Features) - Add features step-by-step
+- [Troubleshooting](Troubleshooting) - Solve common issues
 
 ### Contributing to the template?
-- [Architecture Overview](contributors/Architecture-Overview) - Understand the codebase
-- [Development Setup](contributors/Development-Setup) - Set up your dev environment
-- [Contributing Guide](CONTRIBUTING.md) - Contribution guidelines
+- [Architecture Overview](Contributor-Architecture-Overview) - Understand the codebase
+- [Development Setup](Contributor-Development-Setup) - Set up your dev environment
 
 ## 📚 Documentation Sections
 

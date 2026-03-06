@@ -1,29 +1,29 @@
 # 📖 Go Fiber Template Wiki
 
 ## For Template Users
-- [Quick Start](users/Quick-Start)
-- [Configuration Guide](users/Configuration-Guide)
+- [Quick Start](Quick-Start)
+- [Configuration Guide](Configuration-Guide)
 - **How-to Guides**
-  - [Adding New Features](users/how-to/Adding-New-Features)
-  - [Setting Up Authentication](users/how-to/Setting-Up-Authentication)
-  - [Database Migrations](users/how-to/Database-Migrations)
-  - [OAuth2 Integration](users/how-to/OAuth2-Integration)
-  - [Email Configuration](users/how-to/Email-Configuration)
-- [Troubleshooting & FAQs](users/Troubleshooting)
+  - [Adding New Features](How-To-Adding-New-Features)
+  - [Setting Up Authentication](How-To-Setting-Up-Authentication)
+  - [Database Migrations](How-To-Database-Migrations)
+  - [OAuth2 Integration](How-To-OAuth2-Integration)
+  - [Email Configuration](How-To-Email-Configuration)
+- [Troubleshooting & FAQs](Troubleshooting)
 
 ## For Contributors
-- [Architecture Overview](contributors/Architecture-Overview)
-- [Development Setup](contributors/Development-Setup)
-- [Testing Strategy](contributors/Testing-Strategy)
-- [Code Review Guidelines](contributors/Code-Review-Guidelines)
-- [Pull Request Workflow](contributors/Pull-Request-Workflow)
-- [Mock Generation](contributors/Mock-Generation)
+- [Architecture Overview](Contributor-Architecture-Overview)
+- [Development Setup](Contributor-Development-Setup)
+- [Testing Strategy](Contributor-Testing-Strategy)
+- [Code Review Guidelines](Contributor-Code-Review-Guidelines)
+- [Pull Request Workflow](Contributor-Pull-Request-Workflow)
+- [Mock Generation](Contributor-Mock-Generation)
 
 ## Reference
-- [API Endpoints](reference/API-Endpoints)
-- [Configuration Options](reference/Configuration-Options)
-- [Error Codes](reference/Error-Codes)
-- [Glossary](reference/Glossary)
+- [API Endpoints](Ref-API-Endpoints)
+- [Configuration Options](Ref-Configuration-Options)
+- [Error Codes](Ref-Error-Codes)
+- [Glossary](Ref-Glossary)
 
 ---
 
