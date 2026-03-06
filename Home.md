@@ -1,47 +1,53 @@
-# Welcome to Go Fiber Template Wiki
+# Go Fiber Template Wiki
 
-A template/starter project for quickly building RESTful APIs using Go, Fiber, and PostgreSQL.
+Welcome to the official documentation for the **Go Fiber Template** - a production-ready starter project for building RESTful APIs with Go, Fiber, and PostgreSQL.
 
 ## 🚀 Quick Links
 
-- **[Getting Started](Getting-Started)** - Set up the project in 5 minutes
-- **[Architecture Overview](Architecture-Overview)** - Understand the codebase structure
-- **[How-to Guides](How-to-Guides)** - Step-by-step tutorials
+### New to the template?
+Start here: **[Quick Start Guide](users/Quick-Start)**
+
+### Using this template for your project?
+- [Configuration Guide](users/Configuration-Guide) - Set up your environment
+- [How-to Guides](users/how-to/Adding-New-Features) - Add features step-by-step
+- [Troubleshooting](users/Troubleshooting) - Solve common issues
+
+### Contributing to the template?
+- [Architecture Overview](contributors/Architecture-Overview) - Understand the codebase
+- [Development Setup](contributors/Development-Setup) - Set up your dev environment
+- [Contributing Guide](CONTRIBUTING.md) - Contribution guidelines
 
 ## 📚 Documentation Sections
 
-### 1. Getting Started
-New to the project? Start here to get up and running quickly.
+### For Template Users
+Guides for developers using this template to build their applications:
+- Setup and installation
+- Configuration options
+- Feature tutorials
+- Troubleshooting
 
-### 2. Understanding the Architecture
-Learn about the layered architecture, dependency injection, and design patterns.
+### For Contributors
+Documentation for developers contributing to the template itself:
+- Architecture deep-dives
+- Development workflows
+- Testing guidelines
+- Code review standards
 
-### 3. Core Concepts
-Deep dive into authentication, configuration, error handling, and validation.
+### Reference
+Quick lookup materials:
+- API endpoints
+- Configuration options
+- Error codes
+- Glossary
 
-### 4. How-to Guides
-Practical tutorials for common tasks like adding endpoints, migrations, and tests.
+## 🔗 Related Resources
 
-### 5. Testing
-Learn how to write and run tests effectively.
+- [GitHub Repository](https://github.com/tommynurwantoro/go-fiber-template)
+- [Main README](README.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [License](LICENSE)
 
-### 6. Development Guidelines
-Code style, conventions, and best practices.
+---
 
-### 7. Deployment
-Prepare your application for production.
-
-## 🎯 Key Features
-
-- ✅ RESTful API with Fiber framework
-- ✅ PostgreSQL with GORM
-- ✅ JWT authentication & OAuth2
-- ✅ Request validation
-- ✅ Comprehensive testing
-- ✅ Docker support
-- ✅ Swagger documentation
-- ✅ Role-based authorization
-
-## 📖 Project Repository
-
-[github.com/tommynurwantoro/go-fiber-template](https://github.com/tommynurwantoro/go-fiber-template)
+> [!NOTE]
+> This wiki is a work in progress. Check back often for new content!

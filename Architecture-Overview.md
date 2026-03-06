@@ -1,298 +1,385 @@
 # Architecture Overview
 
-Learn about the layered architecture, dependency injection, and design patterns used in Go Fiber Template.
+> [!TIP]
+> **Level:** 🔴 Advanced | **Time:** 30 minutes to read
 
-## Layered Architecture
+Deep dive into the Go Fiber Template's architecture.
 
-The application follows a **4-layer architecture** that promotes separation of concerns and testability:
+## Overview
 
+This template uses **layered architecture** with elements of **hexagonal architecture** (ports and adapters). The design promotes separation of concerns, testability, and maintainability.
+
+## High-Level Architecture
+
+```mermaid
+graph TB
+    subgraph "Presentation Layer"
+        A[HTTP Routes] --> B[Handlers]
+    end
+
+    subgraph "Application Layer"
+        B --> C[Services]
+        C --> D[Request/Response Models]
+    end
+
+    subgraph "Domain Layer"
+        C --> E[Repository Interfaces]
+        E --> F[Domain Entities]
+        F --> G[Domain Errors]
+    end
+
+    subgraph "Adapter Layer"
+        E --> H[Repository Implementations]
+        H --> I[(PostgreSQL)]
+        C --> J[Email Adapter]
+        C --> K[OAuth Adapter]
+    end
+
+    subgraph "Infrastructure"
+        L[DI Container] --> C
+        L --> H
+        M[Middleware] --> A
+    end
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     Adapter Layer                           │
-│   ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
-│   │   REST   │  │ Database │  │  OAuth   │  │  Email   │    │
-│   │  Adapter │  │  Adapter │  │  Adapter │  │  Adapter │    │
-│   └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
-└─────────────────────────────────────────────────────────────┘
-                              ▲
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                   Application Layer                         │
-│   ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
-│   │ Handlers │  │ Services │  │  Models  │  │  Router  │    │
-│   └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
-└─────────────────────────────────────────────────────────────┘
-                              ▲
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                      Domain Layer                           │
-│   ┌──────────┐  ┌──────────┐                                │
-│   │ Entities │  │  Errors  │                                │
-│   └──────────┘  └──────────┘                                │
-└─────────────────────────────────────────────────────────────┘
-                              ▲
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                    Bootstrap Layer                          │
-│         (Dependency Injection & Initialization)             │
-└─────────────────────────────────────────────────────────────┘
+
+## Layer Responsibilities
+
+### 1. Presentation Layer (`internal/application/handler/`, `internal/application/router/`)
+
+**Responsibility:** Handle HTTP requests/responses
+
+- Parse request bodies
+- Validate basic HTTP concerns
+- Call services
+- Format responses
+- Define Swagger annotations
+
+**Example:**
+```go
+func (h *UserHandler) GetUser(c *fiber.Ctx) error {
+    id, _ := c.ParamsInt("userId")
+    user, err := h.UserService.GetUser(c.Context(), id)
+    if err != nil {
+        return formatter.Error(c, fiber.StatusNotFound, err.Error())
+    }
+    return formatter.Success(c, user, "User retrieved", fiber.StatusOK)
+}
 ```
 
-### Layer Responsibilities
+### 2. Application Layer (`internal/application/service/`)
 
-**Adapter Layer** (`internal/adapter/`)
-- Handles external concerns
-- **REST Adapter:** HTTP server, routing, middleware
-- **Database Adapter:** Data persistence, migrations
-- **OAuth Adapter:** Third-party authentication
-- **Email Adapter:** Email sending
+**Responsibility:** Business logic and use cases
 
-**Application Layer** (`internal/application/`)
-- Contains business logic
-- **Handlers:** HTTP request/response handling
-- **Services:** Business rules and workflows
-- **Models:** Request/response DTOs
-- **Router:** Route definitions
+- Implement business rules
+- Coordinate between repositories
+- Validate business constraints
+- **Framework-independent** (uses `context.Context`)
 
-**Domain Layer** (`internal/domain/`)
-- Core business entities
-- **Entities:** Business objects (User, Token)
-- **Errors:** Domain-specific errors
+**Key Principle:** Services don't know about Fiber, HTTP, or any framework.
 
-**Bootstrap Layer** (`internal/bootstrap/`)
-- Application initialization
-- Dependency injection wiring
+**Example:**
+```go
+func (s *UserServiceImpl) CreateUser(ctx context.Context, req *model.CreateUserRequest) (*domain.User, error) {
+    // Business logic
+    if err := s.Validator.Validate(ctx, req); err != nil {
+        return nil, err
+    }
 
-## Dependency Injection with Gontainer
+    // Check if user exists
+    existing, _ := s.UserRepository.GetByEmail(ctx, req.Email)
+    if existing != nil {
+        return nil, domain.ErrEmailAlreadyInUse
+    }
 
-The application uses [Gontainer](https://github.com/tommynurwantoro/gontainer) for dependency injection.
+    // Create user
+    user := &domain.User{
+        Name:  req.Name,
+        Email: req.Email,
+    }
 
-### How It Works
+    if err := s.UserRepository.Create(ctx, user); err != nil {
+        return nil, err
+    }
 
-**1. Define Dependencies** (`internal/bootstrap/adapter.go`)
+    return user, nil
+}
+```
+
+### 3. Domain Layer (`internal/domain/`)
+
+**Responsibility:** Core business concepts
+
+- **Entities** (User, Token, etc.)
+- **Repository interfaces** (ports)
+- **Domain errors**
+
+This layer has **no dependencies** on outer layers.
+
+**Repository as Port:**
+```go
+// Interface in domain layer
+type UserRepository interface {
+    Create(ctx context.Context, user *domain.User) error
+    GetByID(ctx context.Context, id string) (*domain.User, error)
+    // ...
+}
+```
+
+### 4. Adapter Layer (`internal/adapter/`)
+
+**Responsibility:** Implement interfaces for external concerns
+
+- **Database adapters** (GORM implementations)
+- **Email adapters** (SMTP, Mailgun, etc.)
+- **OAuth adapters** (Google, Facebook, etc.)
+
+**Repository Implementation:**
+```go
+// Implementation in adapter layer
+type UserRepositoryImpl struct {
+    db database.DatabaseAdapter  // External dependency
+}
+
+func (r *UserRepositoryImpl) Create(ctx context.Context, user *domain.User) error {
+    return r.db.WithContext(ctx).Create(user).Error
+}
+```
+
+## Hexagonal Architecture (Ports & Adapters)
+
+The template applies hexagonal architecture principles:
+
+### Ports (Interfaces)
+
+Defined in the domain layer, they define **what** can be done.
 
 ```go
-func NewDatabase(config *config.Config) *gorm.DB {
-    // Create database connection
-}
-
-func NewRESTAdapter(db *gorm.DB, authService *application.AuthService) *fiber.App {
-    // Create Fiber app with dependencies
+// Port: What the domain needs
+type UserRepository interface {
+    Create(ctx context.Context, user *domain.User) error
 }
 ```
 
-**2. Register Services** (`internal/bootstrap/application.go`)
+### Adapters (Implementations)
+
+Implement ports for specific technologies.
 
 ```go
-func NewUserService(db *gorm.DB) *application.UserService {
-    // Service receives database dependency
+// Adapter: How it's done with GORM
+type UserRepositoryImpl struct {
+    db *gorm.DB
 }
 
-func NewAuthService(userRepo *application.UserService, tokenService *application.TokenService) *application.AuthService {
-    // Service receives other services as dependencies
+func (r *UserRepositoryImpl) Create(ctx context.Context, user *domain.User) error {
+    return r.db.WithContext(ctx).Create(user).Error
 }
-```
 
-**3. Wire Everything** (`internal/bootstrap/bootstrap.go`)
-
-```go
-func Bootstrap() (*fiber.App, func()) {
-    // Load configuration
-    cfg := config.Load()
-
-    // Initialize adapters (bottom-up)
-    db := NewDatabase(cfg)
-    emailAdapter := NewEmailAdapter(cfg)
-
-    // Initialize services
-    tokenService := NewTokenService(cfg)
-    userService := NewUserService(db)
-    authService := NewAuthService(userService, tokenService)
-
-    // Initialize HTTP adapter
-    app := NewRESTAdapter(db, authService, cfg)
-
-    return app, cleanup
+// Could have another adapter for MongoDB, etc.
+type MongoUserRepositoryImpl struct {
+    client *mongo.Client
 }
 ```
 
 ### Benefits
 
-- ✅ **Testability:** Easy to inject mocks
-- ✅ **Loose coupling:** Components don't create dependencies
-- ✅ **Centralized wiring:** All dependencies in one place
-- ✅ **Singleton management:** Gontainer manages instance lifecycles
+1. **Swap implementations** without changing business logic
+2. **Test in isolation** with mocks
+3. **Framework agnostic** services
+4. **Clear dependencies**
+
+## Dependency Injection
+
+The template uses `gontainer` for dependency injection:
+
+### Registration
+
+**File:** `internal/bootstrap/adapter.go`
+
+```go
+func (a *adapterContainer) registerAdapters() {
+    // Database
+    a.appContainer.RegisterSingleton("database", func() interface{} {
+        return database.NewDatabase(config.Config.Database)
+    })
+
+    // Repository
+    a.appContainer.RegisterScoped("userRepository", func() interface{} {
+        db := a.appContainer.Get("database").(database.DatabaseAdapter).GetDB()
+        return repository.NewUserRepository(db)
+    })
+}
+```
+
+### Injection
+
+Services use struct tags for automatic injection:
+
+```go
+type UserServiceImpl struct {
+    UserRepository repository.UserRepository `inject:"userRepository"`
+    Validator      validator.Validator       `inject:"validator"`
+}
+
+// Container automatically injects dependencies when calling Ready()
+```
+
+### Injection Lifecycle
+
+| Scope | Behavior |
+|-------|----------|
+| Singleton | One instance for app lifetime |
+| Scoped | One instance per request |
 
 ## Request Flow
 
-Here's how a typical request flows through the layers:
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Router
+    participant Middleware
+    participant Handler
+    participant Service
+    participant Repository
+    participant Database
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. HTTP Request arrives at Fiber server                     │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 2. Middleware Chain (Recover → CORS → Helmet → Limiter)     │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 3. Router matches route to Handler                          │
-│    Example: POST /auth/login → AuthHandler.Login            │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 4. Handler validates request & calls Service                │
-│    - Validate request body                                  │
-│    - Call authService.Login(email, password)                │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 5. Service executes business logic                          │
-│    - Fetch user from repository                             │
-│    - Verify password hash                                   │
-│    - Generate JWT tokens                                    │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 6. Repository/Adapter queries database                      │
-│    - db.Where("email = ?", email).First(&user)              │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 7. Response flows back up through layers                    │
-│    Database → Service → Handler → HTTP Response             │
-└─────────────────────────────────────────────────────────────┘
+    Client->>Router: HTTP GET /users/1
+    Router->>Middleware: Auth check
+    Middleware->>Handler: Pass through
+    Handler->>Service: GetUser(ctx, 1)
+    Service->>Repository: GetByID(ctx, 1)
+    Repository->>Database: SELECT * FROM users
+    Database-->>Repository: User row
+    Repository-->>Service: domain.User
+    Service-->>Handler: domain.User
+    Handler-->>Client: JSON response
 ```
 
-### Example: POST /auth/login
+## Error Handling
 
-**Handler** (`internal/application/handler/auth_handler.go`)
-```go
-func (h *AuthHandler) Login(c *fiber.Ctx) error {
-    var req model.LoginRequest
-    if err := c.BodyParser(&req); err != nil {
-        return err
-    }
+### Centralized Error Handling
 
-    // Call service layer
-    tokens, err := h.authService.Login(req.Email, req.Password)
-    if err != nil {
-        return err
-    }
+**File:** `internal/adapter/rest/error_handler.go`
 
-    return c.JSON(formatter.ResponseSuccess(tokens))
-}
-```
+All errors flow through a central handler for consistent responses.
 
-**Service** (`internal/application/service/auth_service.go`)
-```go
-func (s *AuthService) Login(email, password string) (*model.Tokens, error) {
-    // Query database via repository
-    user, err := s.userRepo.GetByEmail(email)
-    if err != nil {
-        return nil, err
-    }
-
-    // Verify password
-    if !crypto.ComparePassword(user.Password, password) {
-        return nil, myerrors.ErrInvalidCredentials
-    }
-
-    // Generate tokens
-    tokens := s.tokenService.GenerateTokens(user.ID, user.Role)
-    return tokens, nil
-}
-```
-
-## Design Patterns
-
-### 1. Repository Pattern
-
-Database access is abstracted through repository pattern:
+**Domain Errors:**
 
 ```go
-// Interface in domain layer
-type UserRepository interface {
-    Create(user *domain.User) error
-    GetByID(id uuid.UUID) (*domain.User, error)
-    GetByEmail(email string) (*domain.User, error)
-}
+// internal/domain/myerrors/errors.go
+var ErrUserNotFound = errors.New("user not found")
+var ErrEmailAlreadyInUse = errors.New("email already in use")
+```
 
-// Implementation in application layer
-type UserService struct {
-    repo UserRepository
+**Error Response Format:**
+
+```json
+{
+  "status": "error",
+  "message": "user not found",
+  "traceId": "abc-123"
 }
 ```
 
-### 2. Factory Pattern
+## Testing Strategy
 
-Handlers and services are created through factory functions:
+### Unit Tests
 
+Test layers in isolation using mocks.
+
+**Service Test:**
 ```go
-func NewUserHandler(userService *UserService) *UserHandler {
-    return &UserHandler{
-        userService: userService,
-    }
+func TestUserService_GetUser(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+
+    mockRepo := mocks.NewMockUserRepository(ctrl)
+    mockRepo.EXPECT().GetByID(gomock.Any(), int64(1)).Return(&domain.User{Name: "Test"}, nil)
+
+    service := NewUserService(mockRepo, validator)
+    user, err := service.GetUser(context.Background(), 1)
+
+    assert.NoError(t, err)
+    assert.Equal(t, "Test", user.Name)
 }
 ```
 
-### 3. Middleware Pattern
+### Integration Tests
 
-Fiber middleware chain for cross-cutting concerns:
+Test with real database (in-memory SQLite).
 
+**Repository Test:**
 ```go
-app.Use(middleware.Recover())
-app.Use(middleware.CORS())
-app.Use(middleware.Helmet())
-app.Use(middleware.Limiter())
-```
+func TestUserRepository_Create(t *testing.T) {
+    db := setupTestDB()  // In-memory SQLite
+    repo := NewUserRepository(db)
 
-### 4. Dependency Injection
+    user := &domain.User{Name: "Test", Email: "test@example.com"}
+    err := repo.Create(context.Background(), user)
 
-All dependencies are injected, never instantiated directly:
-
-```go
-// ❌ Bad: Hard dependency
-type UserService struct {
-    db *gorm.DB  // Created internally
-}
-
-// ✅ Good: Injected dependency
-type UserService struct {
-    repo UserRepository  // Injected via constructor
+    assert.NoError(t, err)
+    assert.NotZero(t, user.ID)
 }
 ```
+
+## Design Decisions
+
+### Why `context.Context` instead of `*fiber.Ctx`?
+
+Services are **framework-agnostic**. This allows:
+
+1. Reuse services in CLI commands
+2. Reuse services in message queues
+3. Test without HTTP context
+4. Swap Fiber for another framework
+
+### Why Repository Interfaces?
+
+1. **Testability:** Mock easily
+2. **Flexibility:** Swap implementations
+3. **Clear contracts:** Defined behavior
+
+### Why Dependency Injection?
+
+1. **Explicit dependencies:** Clear what's needed
+2. **Testability:** Inject mocks
+3. **Loose coupling:** Easy to swap implementations
 
 ## File Organization
 
-### Where to Put Code?
-
-| Code Type | Location | Example |
-|-----------|----------|---------|
-| HTTP Handlers | `internal/application/handler/` | `user_handler.go` |
-| Business Logic | `internal/application/service/` | `user_service.go` |
-| Request/Response DTOs | `internal/application/model/` | `user.go` |
-| Domain Entities | `internal/domain/` | `user.go` |
-| Database Queries | `internal/adapter/database/` | `user_repository.go` |
-| Middleware | `internal/pkg/middleware/` | `auth.go` |
-| Utilities | `internal/pkg/` | `crypto/bcrypt.go` |
+```
+internal/
+├── adapter/              # External implementations
+│   ├── database/        # GORM, repositories
+│   ├── email/           # SMTP
+│   ├── oauth/           # OAuth2
+│   └── rest/            # Fiber setup
+├── application/         # Application orchestration
+│   ├── handler/         # HTTP handlers
+│   ├── model/           # DTOs
+│   ├── router/          # Routes
+│   └── service/         # Business logic
+├── bootstrap/           # DI container
+├── domain/              # Core business logic
+│   ├── repository/      # Interfaces (ports)
+│   └── myerrors/        # Domain errors
+└── pkg/                 # Shared utilities
+    ├── crypto/          # Password hashing
+    ├── formatter/       # Response formatting
+    ├── middleware/      # Auth, logging
+    ├── token/           # JWT utilities
+    └── validator/       # Request validation
+```
 
 ## Key Principles
 
-1. **Layer Separation:** Never skip layers (e.g., handler → database)
-2. **Dependency Injection:** Always inject dependencies via constructor
-3. **Interface Segmentation:** Define interfaces in domain layer
-4. **Single Responsibility:** Each component has one job
-5. **Testability:** Design for easy testing with mocks
+1. **Dependencies point inward:** Outer layers depend on inner layers
+2. **Framework independence:** Core logic doesn't know about frameworks
+3. **Interface segregation:** Small, focused interfaces
+4. **Single responsibility:** Each layer has one job
+5. **Testability:** Everything can be mocked
 
-## Next Steps
+## See Also
 
-- 🎓 [Learn Core Concepts](Core-Concepts)
-- 🛠️ [Follow How-to Guides](How-to-Guides)
+- [Development Setup](Development-Setup) - Setting up your dev environment
+- [Testing Strategy](Testing-Strategy) - Writing tests
+- [Mock Generation](Mock-Generation) - Using mockgen
